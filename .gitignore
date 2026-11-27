@@ -17,3 +17,8 @@ __pycache__/
 
 # Archivos de configuración de editor (por ejemplo, VS Code)
 .vscode/
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
