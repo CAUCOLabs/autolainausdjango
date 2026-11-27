@@ -2,3 +2,7 @@ asgiref==3.8.1
 Django==5.1.4
 python-barcode==0.15.1
 sqlparse==0.5.2
+
+python-decouple==3.8
+WeasyPrint==70.0
+Pillow==13.0.0

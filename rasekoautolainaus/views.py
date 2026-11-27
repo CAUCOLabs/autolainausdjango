@@ -231,21 +231,53 @@ def create_lainaus(data, auto):
 
 @login_required
 def palautus_manual_view(request, auto_id):
+    from django.db import transaction
+    from django.utils import timezone
+    from django.shortcuts import redirect
+
     auto = get_auto(auto_id)
 
     if request.method == 'POST':
-        # Hanki tiedot manuaalisesti lomakkeelta
-        lainaus_id = request.POST.get('lainaus_id')  # tai käytä rekisterinumeroa, valintasi mukaan
+        lainaus_id = request.POST.get('lainaus_id')
+        huomautukset = request.POST.get('huomautukset', '')
+
         try:
-            lainaus = Lainaus.objects.get(id=lainaus_id, auto=auto)
-            lainaus.palautus_pvm = datetime.now()  # Asetetaan palautuspäivämäärä
-            lainaus.save()
+            kilometraje = int(request.POST.get('kilometraje_palautus', ''))
 
-            auto.estado = 'Palautettu'  # Muutetaan auton tila palautetuksi
-            auto.save()
+            if kilometraje < auto.kilometraje:
+                return HttpResponse(
+                    "Virheellinen kilometriluku.", status=400
+                )
 
-            return HttpResponse(f"Auto palautettu manuaalisesti, lainaus ID: {lainaus.id}.", status=200)
+            with transaction.atomic():
+                lainaus = Lainaus.objects.get(
+                    id=lainaus_id,
+                    auto=auto,
+                    palautettu=False
+                )
+
+                lainaus.palautus_pvm = timezone.now()
+                lainaus.palautettu = True
+                lainaus.save()
+
+                auto.kilometraje = kilometraje
+                auto.estado = huomautukset
+                auto.save()
+
+            return redirect('hallinto')
+
+        except ValueError:
+            return HttpResponse(
+                "Virheelliset lomaketiedot.", status=400
+            )
+
         except Lainaus.DoesNotExist:
-            return HttpResponse("Lainaus ei löytynyt.", status=404)  # Jos lainausta ei löydy
+            return HttpResponse(
+                "Aktiivista lainausta ei löytynyt.", status=404
+            )
 
-    return render(request, 'rasekoautolainaus/palautus_manual.html', {'auto': auto})  # Palautetaan HTML-näkymä
+    return render(
+        request,
+        'rasekoautolainaus/palautus_manual.html',
+        {'auto': auto}
+    )
